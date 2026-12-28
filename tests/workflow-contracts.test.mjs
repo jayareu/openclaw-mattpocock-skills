@@ -68,6 +68,6 @@ test("backports only the reviewed sync fix when advancing beyond the published v
   const pick = release.indexOf("git cherry-pick -x ");
   const apply = release.indexOf('--tag "$tag" --apply');
   assert.ok(guard >= 0 && guard < pick && pick < apply);
-  assert.match(release, /git cherry-pick -x [0-9a-f]{40}\n/);
+  assert.match(release, /git cherry-pick -x 5cf76e2e363c78343ea5067f8a1604a49890caf5\n/);
   assert.match(release, /test "\$\(git rev-parse 'FETCH_HEAD\^\{commit\}'\)" = "\$candidate"/);
 });

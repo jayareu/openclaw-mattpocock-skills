@@ -187,6 +187,10 @@ test("imports upstream changes and history without installing upstream workflows
     git(["add", workflows], downstream);
     git(["commit", "-qm", "add adapter validation"], downstream);
     const before = git(["rev-parse", "HEAD"], downstream);
+    function assertWorkflowsUnchanged() {
+      assert.equal(git(["diff", "--name-only", before, "HEAD", "--", workflows], downstream), "");
+      assert.equal(git(["status", "--porcelain"], downstream), "");
+    }
 
     writeFileSync(join(upstream, workflows, "check.yml"), "name: Upstream\n");
     git(["add", workflows], upstream);
@@ -195,8 +199,7 @@ test("imports upstream changes and history without installing upstream workflows
     const sha = git(["rev-parse", "HEAD"], upstream);
 
     run(["--tag", "v1.2.0", "--upstream-repo", upstream, "--apply"], downstream);
-    assert.equal(git(["diff", "--name-only", before, "HEAD", "--", workflows], downstream), "");
-    assert.equal(git(["status", "--porcelain"], downstream), "");
+    assertWorkflowsUnchanged();
     git(["merge-base", "--is-ancestor", sha, "HEAD"], downstream);
     assert.equal(readFileSync(join(downstream, "README.md"), "utf8"), "v3\n");
     const lock = JSON.parse(readFileSync(join(downstream, ".openclaw/upstream-lock.json"), "utf8"));
@@ -209,8 +212,7 @@ test("imports upstream changes and history without installing upstream workflows
     git(["commit", "-qm", "update upstream CI"], upstream);
     git(["tag", "v1.2.1"], upstream);
     run(["--tag", "v1.2.1", "--upstream-repo", upstream, "--apply"], downstream);
-    assert.equal(git(["diff", "--name-only", before, "HEAD", "--", workflows], downstream), "");
-    assert.equal(git(["status", "--porcelain"], downstream), "");
+    assertWorkflowsUnchanged();
     assert.match(run(["--tag", "v1.2.1", "--upstream-repo", upstream], downstream), /Already synced/);
   } finally {
     await rm(root, { recursive: true, force: true });
