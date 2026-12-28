@@ -4,10 +4,10 @@
     "cloneUrl": "https://github.com/mattpocock/skills.git",
     "branch": "main",
     "releaseTag": "v1.3.1",
-    "sha": "5863806dd4e15c63174bee4e7515a4256792ecfa",
-    "auditedAt": "2026-11-12T11:35:58Z",
-    "verifiedAt": "2026-11-12T11:35:58Z",
-    "syncedAt": "2026-11-12T11:35:58Z",
+    "sha": "a4351dd7ce7ab86cc94a183efb05abaccbae2470",
+    "auditedAt": "2026-12-28T01:31:18Z",
+    "verifiedAt": "2026-12-28T01:31:18Z",
+    "syncedAt": "2026-12-28T01:31:18Z",
     "tracking": "main"
   },
   "installPolicy": {
