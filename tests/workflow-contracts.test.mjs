@@ -53,10 +53,21 @@ test("pins every referenced GitHub Action to an immutable commit", () => {
 test("keeps stable publication isolated from unreleased main", () => {
   const release = workflow("release.yml");
   assert.match(release, /ref: adapter-releases/);
-  assert.match(release, /--latest --apply/);
+  assert.match(release, /gh release view --repo mattpocock\/skills --json tagName --jq \.tagName/);
+  assert.match(release, /--tag "\$tag" --apply/);
   assert.match(release, /gh release create/);
   assert.match(release, /--verify-tag/);
   assert.ok(release.indexOf("name: Validate exact release candidate") < release.indexOf("name: Publish validated stable release"));
   assert.match(workflow("sync-upstream-release.yml"), /--main --apply/);
   assert.match(workflow("sync-upstream-release.yml"), /--expected-sha/);
+});
+
+test("backports only the reviewed sync fix when advancing beyond the published v1.3.2", () => {
+  const release = workflow("release.yml");
+  const guard = release.indexOf('if [ "$base" = "8985b2986a7e2278314a342eb26e8e9226203346" ] && [ "$tag" != "v1.3.2" ]');
+  const pick = release.indexOf("git cherry-pick -x ");
+  const apply = release.indexOf('--tag "$tag" --apply');
+  assert.ok(guard >= 0 && guard < pick && pick < apply);
+  assert.match(release, /git cherry-pick -x [0-9a-f]{40}\n/);
+  assert.match(release, /test "\$\(git rev-parse 'FETCH_HEAD\^\{commit\}'\)" = "\$candidate"/);
 });
