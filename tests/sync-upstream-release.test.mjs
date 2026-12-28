@@ -176,6 +176,67 @@ test("syncs a requested release tag and updates the upstream lock", async () => 
   }
 });
 
+test("imports upstream changes and history without installing upstream workflows", async () => {
+  const { root, upstream, downstream } = await makeFixture();
+  try {
+    const workflows = ".github/workflows";
+    for (const repo of [upstream, downstream]) {
+      await mkdir(join(repo, workflows), { recursive: true });
+    }
+    writeFileSync(join(downstream, workflows, "validate.yml"), "name: Adapter\n");
+    git(["add", workflows], downstream);
+    git(["commit", "-qm", "add adapter validation"], downstream);
+    const before = git(["rev-parse", "HEAD"], downstream);
+
+    writeFileSync(join(upstream, workflows, "check.yml"), "name: Upstream\n");
+    git(["add", workflows], upstream);
+    git(["commit", "-qm", "add upstream CI"], upstream);
+    git(["tag", "v1.2.0"], upstream);
+    const sha = git(["rev-parse", "HEAD"], upstream);
+
+    run(["--tag", "v1.2.0", "--upstream-repo", upstream, "--apply"], downstream);
+    assert.equal(git(["diff", "--name-only", before, "HEAD", "--", workflows], downstream), "");
+    assert.equal(git(["status", "--porcelain"], downstream), "");
+    git(["merge-base", "--is-ancestor", sha, "HEAD"], downstream);
+    assert.equal(readFileSync(join(downstream, "README.md"), "utf8"), "v3\n");
+    const lock = JSON.parse(readFileSync(join(downstream, ".openclaw/upstream-lock.json"), "utf8"));
+    assert.equal(lock.upstream.sha, sha);
+
+    // Later upstream edits can conflict with an adapter file or a skipped workflow.
+    writeFileSync(join(upstream, workflows, "check.yml"), "name: Updated\n");
+    writeFileSync(join(upstream, workflows, "validate.yml"), "name: Upstream validation\n");
+    git(["add", workflows], upstream);
+    git(["commit", "-qm", "update upstream CI"], upstream);
+    git(["tag", "v1.2.1"], upstream);
+    run(["--tag", "v1.2.1", "--upstream-repo", upstream, "--apply"], downstream);
+    assert.equal(git(["diff", "--name-only", before, "HEAD", "--", workflows], downstream), "");
+    assert.equal(git(["status", "--porcelain"], downstream), "");
+    assert.match(run(["--tag", "v1.2.1", "--upstream-repo", upstream], downstream), /Already synced/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("retains a shared adapter workflow even if upstream removes the last one", async () => {
+  const { root, upstream, downstream } = await makeFixture();
+  try {
+    const file = ".github/workflows/check.yml";
+    await mkdir(join(upstream, dirname(file)), { recursive: true });
+    writeFileSync(join(upstream, file), "name: Shared\n");
+    git(["add", file], upstream);
+    git(["commit", "-qm", "shared CI"], upstream);
+    git(["fetch", "-q", "--no-tags", upstream, "HEAD"], downstream);
+    git(["merge", "--no-edit", "FETCH_HEAD"], downstream);
+    git(["rm", "-q", file], upstream);
+    git(["commit", "-qm", "retire upstream CI"], upstream);
+    git(["tag", "v1.2.0"], upstream);
+    run(["--tag", "v1.2.0", "--upstream-repo", upstream, "--apply"], downstream);
+    assert.equal(readFileSync(join(downstream, file), "utf8"), "name: Shared\n");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("does not clobber unrelated local tags while fetching a requested release tag", async () => {
   const fixture = await makeFixture();
   try {

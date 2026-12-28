@@ -179,13 +179,36 @@ if [ "$APPLY" -eq 0 ]; then
   exit 0
 fi
 
-if ! git merge --no-edit "$FETCH_REF"; then
-  mapfile -t unmerged_paths < <(git diff --name-only --diff-filter=U)
+# Keep upstream ancestry for the next merge, but never import its Actions workflows.
+# Stop before committing even when the upstream change is a clean fast-forward.
+if ! git merge --no-edit --no-ff --no-commit "$FETCH_REF"; then
+  git rev-parse --verify --quiet MERGE_HEAD >/dev/null || die "upstream merge failed"
+  if git diff --quiet --diff-filter=U; then
+    die "upstream merge failed without a resolvable conflict"
+  fi
+fi
+
+if ! git diff --cached --quiet HEAD -- .github/workflows; then
+  echo "Keeping adapter workflows unchanged:"
+  git diff --cached --name-only HEAD -- .github/workflows
+  # A skipped workflow edited upstream can be a modify/delete conflict. Collapse
+  # those index stages before restoring paths that do not exist in HEAD.
+  if ! git diff --quiet --diff-filter=U -- .github/workflows; then
+    git add -u -- .github/workflows
+  fi
+  git restore --source=HEAD --staged --worktree -- .github/workflows
+fi
+
+mapfile -t unmerged_paths < <(git diff --name-only --diff-filter=U)
+if [ "${#unmerged_paths[@]}" -gt 0 ]; then
   if [ "${#unmerged_paths[@]}" -ne 1 ] || [ "${unmerged_paths[0]:-}" != "package.json" ]; then
     die "upstream merge has unsupported conflicts: ${unmerged_paths[*]:-unknown}"
   fi
   node "$SCRIPT_ROOT/resolve-package-json-conflict.mjs" package.json
   git add package.json
+fi
+git diff --cached --quiet HEAD -- .github/workflows || die "adapter workflows changed during sync"
+if git rev-parse --verify --quiet MERGE_HEAD >/dev/null; then
   git commit --no-edit >/dev/null
 fi
 

@@ -1,6 +1,6 @@
 # OpenClaw Install Policy
 
-This private adaptation keeps the full upstream `mattpocock/skills` repository for auditability, but installs only approved subsets into OpenClaw targets.
+This adapter keeps the upstream `mattpocock/skills` Git history for auditability and installs only approved subsets into OpenClaw targets.
 
 ## Targets
 
@@ -20,37 +20,9 @@ ACP Codex is explicit only and is not included in `--target all`.
 
 ## Default Skill Sets
 
-Codex app-server receives all 25 skills from `.claude-plugin/plugin.json`:
-
-- `ask-matt`
-- `diagnosing-bugs`
-- `grill-with-docs`
-- `triage`
-- `improve-codebase-architecture`
-- `setup-matt-pocock-skills`
-- `tdd`
-- `to-spec`
-- `to-tickets`
-- `wayfinder`
-- `implement`
-- `prototype`
-- `research`
-- `domain-modeling`
-- `codebase-design`
-- `code-review`
-- `resolving-merge-conflicts`
-- `wizard`
-- `grill-me`
-- `grilling`
-- `handoff`
-- `teach`
-- `to-questionnaire`
-- `wait-what`
-- `writing-for-agents`
-
-The manifest is the source of truth for this set. Release sync refreshes
-`installPolicy.codexAppServer.defaultCount` from the merged manifest; validation
-still checks that the manifest contains exactly the promoted engineering and
+Codex app-server receives the skills listed in the [plugin manifest](../.claude-plugin/plugin.json).
+Each sync refreshes `installPolicy.codexAppServer.defaultCount` from that manifest.
+Validation checks that the manifest contains exactly the promoted engineering and
 productivity skills. A count change does not perform or authorize a live install.
 
 OpenClaw-global receives only:
@@ -64,14 +36,10 @@ When a release retires or renames a managed skill, live promotion archives the o
 
 ## Explicit-Only Skills
 
-The `misc` skills are kept in this repo but excluded by default:
-
-- `git-guardrails-claude-code`
-- `migrate-to-shoehorn`
-- `scaffold-exercises`
-- `setup-pre-commit`
-
-They may be installed only with `--include-misc` or by explicit `--skills <name>`.
+Each directory with a `skills/misc/<name>/SKILL.md` file is optional.
+Install these skills only with `--include-misc` or an explicit `--skills <name>`.
+Validation checks the exact default and opt-in directories against the current
+checkout, so retiring an optional skill does not block updates.
 
 Deprecated, in-progress, and personal skills are never installed by default.
 
