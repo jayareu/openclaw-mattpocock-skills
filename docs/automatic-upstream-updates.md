@@ -14,6 +14,13 @@ no-op. Unexpected conflicts stop promotion. The candidate is recorded in a
 SHA, with ancestry and exact-head checks. No history rewrite is permitted.
 Successful syncs, including no-ops, explicitly dispatch validation on main.
 
+Both sync paths retain upstream Git history and keep the adapter's
+`.github/workflows` tree intact. The merge logs any workflow paths it sets
+aside. Review workflow changes separately in the adapter. When upstream ships
+`scripts/check-frontmatter.mjs`, adapter validation runs that check directly.
+Optional skills are discovered from the checkout and tested against the
+[install policy](openclaw-install-policy.md).
+
 `Release` runs daily and on manual dispatch using the separate `adapter-releases`
 branch. That branch starts from the validated v1.3.1 adapter, imports only stable
 upstream release tags, runs the full validation suite and package/manifest version
@@ -23,6 +30,11 @@ The branch update uses an atomic base lease. Interrupted tag/release publication
 is recovered by rerunning the workflow. Unreleased main changes never enter a
 stable adapter release. Fixes needed specifically by the release lane must be
 applied to that branch explicitly rather than importing upstream main.
+
+The first stable release after v1.3.2 backports the reviewed sync fix
+(`5cf76e2e363c`) onto the exact v1.3.2 base before importing the new
+tag. A repeat run for v1.3.2 leaves its commit unchanged. The backport guard
+can be removed after the release branch advances.
 
 The staleness checker verifies both upstream-main SHA equality and latest stable
 release publication. Repository-scoped GITHUB_TOKEN is used without a PAT or

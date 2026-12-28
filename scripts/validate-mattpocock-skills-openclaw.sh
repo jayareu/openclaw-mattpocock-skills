@@ -73,10 +73,13 @@ for (const rel of plugin.skills) {
 }
 const globalDefault = ["grill-me", "handoff"];
 if (globalDefault.includes("writing-great-skills")) throw new Error("writing-great-skills must not be global default");
-const misc = fs.readdirSync("skills/misc").filter((name) => fs.existsSync(path.join("skills/misc", name, "SKILL.md")));
-if (misc.length !== 4) throw new Error(`expected 4 misc skills, got ${misc.length}`);
+if (lock.installPolicy.misc !== "explicit-only") throw new Error("misc skills must be explicit-only");
 console.log("PASS: manifest policy");
 NODE
+
+if [ -f scripts/check-frontmatter.mjs ]; then
+  node scripts/check-frontmatter.mjs
+fi
 
 MANIFEST_COUNT="$(node -p 'require("./.claude-plugin/plugin.json").skills.length')"
 
@@ -102,12 +105,13 @@ OPENCLAW_SKILLS=(
   handoff
 )
 
-MISC_SKILLS=(
-  git-guardrails-claude-code
-  migrate-to-shoehorn
-  scaffold-exercises
-  setup-pre-commit
-)
+# Verify the opt-in installation against the checkout independently of the installer.
+MISC_SKILLS=()
+for file in skills/misc/*/SKILL.md; do
+  [ -f "$file" ] || continue
+  dir="${file%/SKILL.md}"
+  MISC_SKILLS+=("${dir##*/}")
+done
 
 tmp_codex="$(mktemp -d)"
 "$INSTALLER" --profile-path "$tmp_codex" --target codex >/tmp/openclaw-mattpocock-dry-codex.txt

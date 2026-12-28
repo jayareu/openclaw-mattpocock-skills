@@ -36,8 +36,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo "RELEASE_BASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          bash scripts/sync-upstream-release.sh --latest --apply --env-file "$GITHUB_OUTPUT"
+          base="$(git rev-parse HEAD)"
+          echo "RELEASE_BASE_SHA=$base" >> "$GITHUB_ENV"
+          tag="$(gh release view --repo mattpocock/skills --json tagName --jq .tagName)"
+          # Leave the published commit intact. Backport only the adapter fix
+          # when the release branch first advances beyond v1.3.2.
+          if [ "$base" = "8985b2986a7e2278314a342eb26e8e9226203346" ] && [ "$tag" != "v1.3.2" ]; then
+            git cherry-pick -x 5cf76e2e363c78343ea5067f8a1604a49890caf5
+          fi
+          bash scripts/sync-upstream-release.sh --tag "$tag" --apply --env-file "$GITHUB_OUTPUT"
 
       - name: Validate exact release candidate
         env:
